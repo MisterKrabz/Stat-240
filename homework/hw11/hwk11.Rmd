@@ -1,0 +1,246 @@
+---
+title: "Homework 11"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE,
+                      warning = FALSE, error = TRUE,
+                      fig.height = 3)
+library(tidyverse)
+```
+
+# Preliminaries
+
+- This file should be in `STAT240/homework/hw11` on your local computer.
+- Download `parental_leave.csv` to `STAT240/data`.
+
+
+# Problem 1
+
+The file `parental_leave.csv` contains information on crowdsourced parental leave data for 1601 different companies.  
+
+```{r}
+leave <- read_csv("../../data/parental_leave.csv")
+
+# Remove spaces from column names
+names(leave) <- make.names(names(leave))
+
+# Tidy numeric columns
+leave <- leave %>%
+  mutate_at(vars(Paid.Maternity.Leave, Unpaid.Maternity.Leave,
+                 Paid.Paternity.Leave, Unpaid.Paternity.Leave), as.numeric) %>%
+  replace(is.na(.), 0)
+
+leave
+```
+
+(a) Mutate a column for total paid leave by adding the hours of paid maternity and paternity leave.
+
+- Optionally, give the columns shorter names that are easier to reference.
+
+(b) Filter the data to only include the "Educational Services: College & Universities" industry.  Create a histogram of total paid leave and comment on its shape.
+
+(c) Comment on why a T test for the mean might still be an appropriate method, even though the total paid leave data does not look normal.
+
+```{r}
+leave_modified <- leave %>% 
+  mutate(total_paid_leave = Paid.Maternity.Leave + Paid.Paternity.Leave) %>% 
+  filter(Industry == "Educational Services: College & Universities") 
+
+ggplot(data = leave_modified, mapping = aes(x = total_paid_leave)) + 
+  geom_histogram()
+```
+> the counts in the histogram look concentrated between 0 and 20 weeks, with a high count of total paid leave between 5 and 15 weeks. There are some extreme outlier that provide greater than 50 total weeks paid leave. 
+
+> Although the data does not look normal, the t test is still a good method for inference since it accounts for the variability of the data by using varying degrees of freedom. More degrees of freedom shapes the t distribution to look more like a normal distribution, whereas less degrees of freedom increases the spread of the graph which helps account for the non-normal shape of this graph. 
+
+# Problem 2
+
+Build a 98% T CI for the average total paid leave of companies in "Educational Services: College & Universities", and interpret the results.
+```{r}
+leave_modified # chart for reference
+```
+
+
+```{r}
+point_estimate <- mean(leave_modified$total_paid_leave)
+
+standard_error <- sd(leave_modified$total_paid_leave)/sqrt(52)
+
+critical_value <- qt(.98 + (1-.98)/2, df = 52 - 1)
+
+point_estimate + c(-1,1) * critical_value * standard_error 
+```
+
+> we are 98% confident the true mean average total paid leave length (maternity and paternity leave) of companies in "educational services: Colleges & Universities" is between 6.824015 weeks and 11.964447 weeks 
+
+# Problem 3
+
+Perform a test at the 2% level to determine whether the "Educational Services: College & Universities" average total paid leave is greater than 10 weeks.  State hypotheses, report a test statistic and p-value. You must do this by hand, then check your results with `t.test`.
+
+```{r}
+mean <- mean(leave_modified$total_paid_leave)
+mean
+
+standard_error <- sd(leave_modified$total_paid_leave)/sqrt(52)
+standard_error
+```
+
+> X ~ D(mu, sigma)
+
+> H0: mu = 10 
+> Ha: mu > 10 
+
+```{r}
+test_stat = (mean - 10)/(standard_error)
+test_stat
+
+p_val <- 1 - pt(test_stat, df = 52-1)
+p_val
+```
+
+> p-value = 0.71 > alpha = 0.02, fail to reject H0. We do not have statistically significant evidence that the true amount of total parental paid leave for companies in the "Educational Services: College & Universities" category is greater than 10 weeks. 
+
+```{r}
+t.test(leave_modified$total_paid_leave, mu = 10, alternative = "greater", conf.level = .98)
+```
+
+
+# Problem 4
+
+Re-calculate the p-value from problem 3, but use a standard normal distribution instead of a $T_{n-1}$ distribution.  Why are the results very similar?
+
+```{r}
+p_val <- 1 - pnorm(test_stat)
+p_val
+```
+
+> I think its because our degrees of freedom is very high when using pt(), and as we increase the number of degrees of freedom to infinity, the t distribution is designed to gradually become more similar in shape to a normal distribution. Therefore, since we have a high number of degrees of freedom, it is possible that our t distribution looks more similar to a normal distribution and hence why our p values look very similar when using pt() vs pnorm(). 
+
+# Problem 5
+
+Now, consider comparing companies in "Educational Services: College & Universities" (ESCU) to companies in "Healthcare: Hospitals & Clinics" (HHC).  Build a 95% CI for the difference in average total paid leave and interpret the results.
+
+```{r}
+leave_modified1 <- leave %>% 
+  mutate(total_paid_leave = Paid.Maternity.Leave + Paid.Paternity.Leave) %>% 
+  filter(Industry == "Healthcare: Hospitals & Clinics") 
+leave_modified1
+
+ggplot(data = leave_modified, mapping = aes(x = total_paid_leave)) + 
+  geom_histogram()
+```
+
+```{r}
+point_estimate <- mean(leave_modified$total_paid_leave) - mean(leave_modified1$total_paid_leave)
+
+standard_error <- sqrt(sd(leave_modified1$total_paid_leave)^2/38 + sd(leave_modified$total_paid_leave)^2/52)
+standard_error
+
+sx <- sd(leave_modified1$total_paid_leave)
+nx <- 38
+sy <- sd(leave_modified$total_paid_leave)
+ny <- 52
+
+welch_df <- (sx^2/nx + sy^2/ny)^2 / (sx^4/(nx^2*(nx-1)) + sy^4/(ny^2*(ny-1)))
+welch_df
+
+critical_value <- qt(.95 + (1-.95)/2, df =  welch_df)
+
+point_estimate + c(-1,1) * critical_value * standard_error 
+```
+
+> we are 95% confident that the true difference in mean total paid child leave length (maternity and paternity leave combined) is between the interval 1.5 to 6.7 weeks 
+
+
+# Problem 6
+
+Does the educational industry give more paid leave than the healthcare industry?  Perform a hypothesis test of
+$$H_0: \mu_{ESCU} - \mu_{HHC} = 0 \quad \text{versus}\quad H_A: \mu_{ESCU} - \mu_{HHC} > 0$$
+with $\alpha = 0.05$.  Check your results with `t.test`.
+
+> X_education_paid_leave ~ D(mu_x,sigma_x)
+> Y_healthcare_paid_leave ~ D(mu_y, sigma_y)
+
+> Hypothesis is already stated above in the question 
+
+```{r}
+sx <- sd(leave_modified1$total_paid_leave)
+nx <- 38
+sy <- sd(leave_modified$total_paid_leave)
+ny <- 52
+
+test_stat <- ((mean(leave_modified$total_paid_leave)-mean(leave_modified1$total_paid_leave)) - 0)/sqrt(sx^2/nx + sy^2/ny)
+test_stat 
+
+welch_df <- (sx^2/nx + sy^2/ny)^2 / (sx^4/(nx^2*(nx-1)) + sy^4/(ny^2*(ny-1)))
+
+p_val <- 1 - pt(test_stat, df = welch_df)
+p_val
+
+t.test(leave_modified$total_paid_leave, leave_modified1$total_paid_leave, alternative = "greater", conf.level = .95)
+```
+
+> P value = 0.00147589 < alpha = 0.05, reject H0. We have convincing evidence that there is a  difference in the true mean total paid child leave length between the education industry and the healthcare industry. 
+
+# Problem 7
+
+Repeat the test in problem 6, but instead write hypotheses for $\mu_{HHC} - \mu_{ESCU}$ (the order of subtraction is switched).  Show that you get identical results to problem 5.
+
+> X_education_paid_leave ~ D(mu_x,sigma_x)
+> Y_healthcare_paid_leave ~ D(mu_y, sigma_y)
+
+```{r}
+sx <- sd(leave_modified1$total_paid_leave)
+nx <- 38
+sy <- sd(leave_modified$total_paid_leave)
+ny <- 52
+
+test_stat <- ((mean(leave_modified1$total_paid_leave)-mean(leave_modified$total_paid_leave)) - 0)/sqrt(sx^2/nx + sy^2/ny)
+test_stat 
+
+welch_df <- (sx^2/nx + sy^2/ny)^2 / (sx^4/(nx^2*(nx-1)) + sy^4/(ny^2*(ny-1)))
+
+p_val <- pt(test_stat, df = welch_df)
+p_val
+
+t.test(leave_modified1$total_paid_leave, leave_modified$total_paid_leave, alternative = "less", conf.level = .95)
+```
+
+> p value that I got from this example is 0.00147589 which is the same p value I got in question 6. This means that I can reach the same conclusion/data interpertation as question 6. 
+
+# Problem 8
+
+Now, consider the "Technology: Software" industry.  Perform the appropriate hypothesis test to determine whether there is a difference in paid maternity and paternity leave within this industry.
+
+> X_paid_paternity_leave ~ D(mu , sigma)
+
+> H0: mu = 0
+> Ha: mu != 0
+
+```{r}
+leave_modified2 <- leave %>% 
+  filter(Industry == "Technology: Software") %>% 
+  mutate(Difference = Paid.Maternity.Leave - Paid.Paternity.Leave)
+
+leave_modified2
+
+xbar <- mean(leave_modified2$Difference)
+s = sd(leave_modified2$Difference)
+
+test_statistic <- (xbar - 0)/(s/sqrt(160))
+test_statistic
+
+2 * (1 - pt(test_statistic, df = 160 - 1))
+
+t.test(leave_modified2$Difference, conf.level = .95)
+```
+
+> p value = 0 < alpha = 0.05, reject H0. We have convincing evidence that the mean amount of paid paternity leave is different than the mean about of paid maternity leave in tech companies. 
+
+
+```{r}
+iris %>% count(Species)
+```
+

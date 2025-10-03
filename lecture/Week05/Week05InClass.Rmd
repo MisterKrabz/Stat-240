@@ -1,0 +1,115 @@
+---
+title: "Week05InClass"
+output: html_document
+date: "2025-02-19"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+```
+
+```{r drinks-discounts}
+drinks = tibble(
+  Row = 1:4,
+  Drink = c("Milk Tea", "Espresso", "Latte", "Espresso"),
+  Cafe = c("Happy Tea", "Daily Grind", "Daily Grind", "Bev's Beverages"),
+  Price = c(4, 2, 3, 2)
+)
+
+drinks
+
+discounts = tibble(
+  Row = 1:3,
+  Coupon = c("25%", "50%", "5%"),
+  Cafe = c("Happy Tea", "Daily Grind", "The Roast")
+)
+
+discounts
+```
+#joining functions of datasets 
+# requires tidyr (which is included inside of tidyverse, so library(tidyverse) imports tidyr)
+
+#mutating joins
+
+# left_join(x, y, by) 
+# Keeps all rows from the left table and adds matching rows from the right table
+```{r}
+# loose information about the left dataset
+# Data Loss: Rows from the right table that do not have matching keys in the left table will be excluded from the result.
+left_join(drinks, discounts, by = "Cafe")
+```
+
+# right_join(x, y, by)
+# Keeps all rows from the right table and adds matching rows from the left table
+```{r}
+right_join(drinks, discounts, by = "Cafe")
+
+#switching around x and y in right_join will produce similar results to using left_join() except the difference is the order of the columns
+right_join(discounts, drinks, by = "Cafe")
+```
+
+# full_join
+# will join all aspects
+```{r}
+
+```
+
+
+# inner_join
+# will only give you common aspects
+```{r}
+inner_join(drinks, discounts, by = "Cafe")
+```
+
+# what does the by argument do? 
+```{r}
+left_join(drinks, discounts)
+left_join(drinks, discounts, by = "Cafe")
+```
+
+```{r}
+discounts1 <- discounts %>% rename(Locations = Cafe) %>% select(-Row)
+
+discounts1 %>% left_join(drinks, by = join_by(Locations == Cafe))
+```
+
+# semi_join(x, y, ...)
+# anti_join(x, y, ...)
+
+#semi_join
+```{r}
+semi_join(drinks, discounts, by = "Cafe")
+```
+
+# VS inner_join
+```{r}
+inner_join(drinks, discounts, by = "Cafe")
+```
+
+```{r}
+anti_join(drinks, discounts, by = "Cafe")
+anti_join(discounts, drinks, by = "Cafe")
+```
+```{r}
+band_instruments
+```
+
+```{r}
+band_members
+```
+
+```{r}
+left_join(band_instruments, band_members)
+```
+```{r}
+right_join(band_instruments, band_members)
+```
+
+```{r}
+anti_join(band_members, band_instruments)
+```
+
+
+
+

@@ -1,0 +1,263 @@
+---
+title: "Group Project Draft"
+output:
+  rmdformats::readthedown:
+    toc_depth: 3
+editor_options: 
+  
+  chunk_output_type: console
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(dplyr)
+```
+
+```{r echo = FALSE, warning = FALSE, message = FALSE}
+
+# I had to filter the data for this outside of R because the names of the countries were different than those in the other data files, and thus I couldn't simply group_by to sort
+# I just matched up the country names with the data for population in the downloadable file
+populationByCountry <- read.csv("~/Desktop/STAT240/data/populationByCountryFilteredAndRenamed.csv")
+```
+
+```{r echo = FALSE, warning = FALSE, message = FALSE}
+# Data for HDI
+developmentData <- read.csv("~/Desktop/STAT240/data/Human Development Index - Full.csv")
+
+developmentDataModified <- developmentData %>% 
+  drop_na(Human.Development.Index..2021.) %>% 
+  select(Country, Human.Development.Index..2021.) %>% 
+  arrange(Human.Development.Index..2021.)
+```
+
+```{r echo = FALSE, warning = FALSE, message = FALSE}
+# PLEASE NOTE: This is data regarding energy capacity, NOT energy production
+
+# Data for power generation, there are 167 countries in the dataset
+powerSources <- read.csv("~/Desktop/STAT240/data/global_power_plant_database.csv")
+```
+
+```{r echo = FALSE, warning = FALSE, message = FALSE}
+# Data for all energy sources
+powerSourcesModifiedAllEnergy <- powerSources %>%
+                          select(country_long,capacity_mw) %>% 
+                          group_by(country_long) %>% 
+                          summarise(sum_capacity = sum(capacity_mw)) %>% 
+                          arrange(sum_capacity)
+
+# Generate data per capita, multiply by 1,000,000 to get W, which is more easily readable and undertsandable
+powerSourcesModified <- powerSourcesModifiedAllEnergy %>% 
+    left_join(populationByCountry, join_by(country_long == Name)) %>% 
+    drop_na(Population) %>% 
+    group_by(country_long) %>% 
+    summarize(sum_capacity_per_capita_in_watts = (sum_capacity * 1000000) / Population)
+
+```
+
+```{r echo = FALSE, warning = FALSE, message = FALSE}
+combinedDataAllEnergy <- inner_join(powerSourcesModified, developmentDataModified,join_by(country_long == Country))
+#combinedDataAllEnergy
+```
+
+**Group Members:**
+
+Brian Thome
+
+Pablo Llamazares
+
+Patrick Wang
+
+Risha Raman
+
+# **Introduction**
+
+Access to energy is a cornerstone of modern development, influencing everything from economic growth to education and healthcare. As global conversations around sustainability and development continue, it is increasingly important to understand how energy infrastructure and human well-being intersect. One key metric for measuring national well-being is the Human Development Index (HDI), which combines indicators of life expectancy, education, and income. Similarly, energy production capacity reflects a country's ability to power homes, industries, and services. This raises a crucial question: does a country's level of energy production capacity correlate with its level of human development?
+
+With this in mind, we decided to investigate the relationship between total energy production capacity and the Human Development Index (HDI) across countries. Specifically: Is there a statistically significant difference in HDI based on countries' total energy production capacity levels per capita? Using international data on both energy production capacity and HDI, we conduct statistical analysis to determine whether energy capacity is meaningfully associated with human development outcomes. We chose to adjust this data for population, or in other words per capita, as it allows a true comparison between countries of differing populations.
+
+We find strong evidence that countries with higher total energy production capacity tend to have higher Human Development Index scores. This relationship suggests that investments in energy infrastructure may be closely linked with broader improvements in human well-being across nations.
+
+# Background
+
+## Data Sources
+
+-   Raw data: The datasets used in the analysis were sourced from [HDI dataset](https://www.kaggle.com/datasets/iamsouravbanerjee/human-development-index-dataset?resource=download), [power plant dataset](https://datasets.wri.org/datasets/global-power-plant-database?map=eyJ2aWV3U3RhdGUiOnsibG9uZ2l0dWRlIjowLCJsYXRpdHVkZSI6MCwiem9vbSI6MywicGl0Y2giOjAsImJlYXJpbmciOjAsInBhZGRpbmciOnsidG9wIjowLCJib3R0b20iOjAsImxlZnQiOjAsInJpZ2h0IjowfX0sImJhc2VtYXAiOiJsaWdodCIsImJvdW5kYXJpZXMiOmZhbHNlLCJsYWJlbHMiOiJkYXJrIiwiYWN0aXZlTGF5ZXJHcm91cHMiOlt7ImRhdGFzZXRJZCI6IjUzNjIzZGZkLTNkZjYtNGYxNS1hMDkxLTY3NDU3Y2RiNTcxZiIsImxheWVycyI6WyIyYTY5NDI4OS1mZWM5LTRiZmUtYTZkMi01NmMzODY0ZWMzNDkiXX1dLCJib3VuZHMiOnsiYmJveCI6bnVsbCwib3B0aW9ucyI6e319LCJsYXllcnNQYXJzZWQiOltbIjJhNjk0Mjg5LWZlYzktNGJmZS1hNmQyLTU2YzM4NjRlYzM0OSIseyJ2aXNpYmlsaXR5Ijp0cnVlLCJhY3RpdmUiOnRydWUsIm9wYWNpdHkiOjEsInpJbmRleCI6MTF9XV19), and [population dataset](https://data.worldbank.org/indicator/SP.POP.TOTL).
+
+-   The power plant data comes from the World Resources Institute, which utilizes over 600 sources including “national government agencies, reports from companies that build power plants or provide their components, data from public utilities, and information from multinational organizations”.
+
+-   The HDI data comes from reports by the United Nations on human development. HDI is a summary measure of average achievement in key dimensions of human development: a long and healthy life, being knowledgeable and having a decent standard of living. The HDI is the geometric mean of normalized indices for each of the three dimensions. The health dimension is assessed by life expectancy at birth, the education dimension is measured by the mean of years of schooling for adults aged 25 years and more and expected years of schooling for children of school entering age. The standard of living dimension is measured by gross national income per capita.
+
+-   The population data comes from data gathered by the World Bank Group, which gathers data through national censuses and national statistical offices, with some data also coming from the United Nations Population Division.
+
+## Variables
+
+-   HDI: Represents the human development index of the countries in the data
+
+-   Energy capacity per capita: Total amount of energy a country can produce per person in the country, expressed in watts (W)
+
+## Data Structure
+
+-   Rows: Each row represents a different country and its total energy production capacity
+
+-   Sample: The data does not include values for all possible countries, as some countries do not have listed energy production capacity, while others do not have HDI values. As a result, out of around 190 countries, the final comparison ends up with 161 countries. Although this is relatively low, the scale of a single country being so large makes the comparison more accurate, as we are analyzing effectively all of the people in the world through the lens of the countries they live in.
+
+## Data Cleaning and Processing
+
+-   To evaluate our assumptions, we need to check the residual plot of power capacity. From this plot we see that linearity is satisfied as the residuals don’t show an obvious curve pattern. We also see that normal errors are around 0 as the residuals tend towards the central line, with large outliers uncommon, and they are symmetric. Finally, we see that there is constant variance as the residuals do NOT fan out or funnel in as you increase X (The log of total energy capacity per capita).
+
+```{r echo = FALSE, warning = FALSE, message = FALSE}
+model <- lm(combinedDataAllEnergy$Human.Development.Index..2021. ~ log10(combinedDataAllEnergy$sum_capacity_per_capita_in_watts))
+
+ggplot(combinedDataAllEnergy, mapping = aes(x = sum_capacity_per_capita_in_watts, y = resid(model))) +
+  geom_point() +
+  geom_hline(yintercept = 0) +
+  scale_x_continuous(trans = "log10") +
+  labs(x = "Log of Total Capacity Per Capita (W)", y = "Residual Value of Datapoint", title = "Residual Values of Energy Capacity")
+
+```
+
+-   The data was processed to remove missing values for the selected variables, and to match the names for the countries from one dataset to another. This was done to ensure accuracy in comparing the separate datasets, and to make the analysis clearer.
+
+-   The graphs below represent the variables HDI and total energy capacity plotted separately. Visualized in this way, it becomes clearer to see the distribution among countries for both variables. For HDI, the values range between 0.3, representing an underdeveloped nation like South Sudan, and 1, around which we find relatively developed nations such as the United States and Switzerland.
+
+```{r echo = FALSE, warning = FALSE, message = FALSE}
+ggplot(developmentDataModified, aes(x = Human.Development.Index..2021., y = c(1:191))) +
+        geom_point() +
+        labs(y = "Index", x = "HDI Value For 2021", title = "HDI per Country")
+```
+
+-   For total energy capacity, we can see that the amount scales non-linearly, and so adjusting the values using a logarithmic scale, or in other words a scale that make large numbers look visually closer to smaller numbers by adjusting them, makes sense here. We can see the distribution looks roughly similar to the distribution for HDI.
+
+```{r echo = FALSE, warning = FALSE, message = FALSE}
+# All energy sources plotted
+arranged <- powerSourcesModified %>% 
+  arrange(sum_capacity_per_capita_in_watts)
+
+ggplot(arranged, aes( x = sum_capacity_per_capita_in_watts, y = c(1:161))) +
+  geom_point() +
+  scale_x_continuous(trans = "log10") +
+  labs(y = "Index", x = "Log Total Energy Capacity per Capita (W)", title = "Energy Capcity per Country")
+```
+
+-   Overall we find strong evidence that countries with higher total energy production capacity tend to have higher Human Development Index scores
+
+```{r echo = FALSE, warning = FALSE, message = FALSE}
+ggplot(combinedDataAllEnergy, aes(x = sum_capacity_per_capita_in_watts, y = Human.Development.Index..2021.)) +
+  geom_point() +
+  geom_smooth(method = "lm") +
+  scale_x_continuous(trans = "log10") +
+  labs(x = "Log of Total Energy Capacity Per Capita (W)", y = "Human Development Index", title = "Energy Capacity v. HDI by Country")
+```
+
+# Statistical Analysis
+
+In this study we are investigating the relationship between total energy capacity per capita and human development index. Since we can see in the graphical representation that there is a clear relationship between these variables, we will construct a one-sided tail test.
+
+## Parameters of Interest
+
+\(\beta_0\) - The intercept when energy production is zero
+
+\(\beta_1\) - The slope of the data
+
+$R^2$ - How well the model predicts an outcome
+
+$p-value$ for \(\beta_1\) - Strength of the evidence to suggest there is a relationship between the variables
+
+## Type of Inference
+
+-   We employ a linear regression model, using a 1-tail test
+
+## Assumptions
+
+-   We assume\(\hat{\beta}_1\) is normally distributed around \\({\\beta}\_1\\)
+
+-   Linearity is satisfied; the residuals don’t show an obvious curve pattern.
+
+-   Normal errors around 0: This is satisfied as the residuals tend towards the central line, with large outliers uncommon, and they are symmetric.
+
+-   Constant variance: This is satisfied as the residuals do NOT fan out or funnel in as you increase X (The log of total energy capacity per capita).
+
+-   Independence: We are assuming that the data for HDI and the data for power generation are independent of each other. This assumption is satisfied as the organizations collecting the data are different and the samples are gathered through different methodologies.
+
+## Hypotheses
+
+The hypotheses for this analysis are:
+
+\[ H_0: \beta_1 ≤ 0 \\ H_{alpha}: \beta_1 > 0 \]
+
+## Test Statistic and Null Distribution
+
+The test statistic is calculated as$$
+t = \frac{\hat{\beta}_1}{\text{SE}(\hat{\beta}_1)}
+$$
+
+where
+
+-   \\(\\hat\\beta_1\\) : Sample slope for the relationship
+
+-   \\(\\text{SE}(\\hat{\\beta}\_1)\\): The standard error of the slope for the relationship
+
+## Results
+
+```{r echo = FALSE, warning = FALSE, message = FALSE}
+model <- lm(combinedDataAllEnergy$Human.Development.Index..2021. ~ log10(combinedDataAllEnergy$sum_capacity_per_capita_in_watts))
+#summary(model)
+estimates <- coef(model)
+
+beta_hat_0 = estimates[1]
+beta_hat_1 = estimates[2]
+
+```
+
+\(\hat\beta_0\) = 0.2833986
+
+\(\hat\beta_1\) = 0.1781172
+
+$R^2$ = 0.7941
+
+$p-value$ \< 2.2e-16
+
+### **Interpretation: Compare p-value with** \(\alpha = 0.05\)
+
+Reject the null hypothesis: We have enough evidence to suggest that the HDI of a country is correlated with the amount of energy capacity that country has (p \< 2.2e-16, right-tail one-sided test)
+
+## Confidence Interval
+
+```{r echo = FALSE, warning = FALSE, message = FALSE}
+
+intervals <- predict(model, interval = "prediction")
+
+ggplot(combinedDataAllEnergy, aes(x = sum_capacity_per_capita_in_watts, y = Human.Development.Index..2021.)) +
+  geom_point() +
+  geom_line(data = as_tibble(intervals), mapping = aes(x = combinedDataAllEnergy$sum_capacity_per_capita_in_watts, y = lwr)) +
+  geom_line(data = as_tibble(intervals), mapping = aes(x = combinedDataAllEnergy$sum_capacity_per_capita_in_watts, y = upr)) +
+  geom_smooth(method = "lm") +
+  scale_x_continuous(trans = "log10") +
+  labs(x = "Total Energy Capacity Per Capita (W)", y = "Human Development Index")
+
+```
+
+The two black upper bound and lower bound range lines represent the plausible values of the true mean HDI at a given level of energy capacity with 95% confidence. The black lines in the graph represent the prediction intervals while the area in gray around the least squares regression line is the confidence regression interval.
+
+# **Discussion**
+
+## Further Interpretation
+
+The results of our analysis show that the p-value (2.2e-16) is far less than the significance level of 0.05. This provides strong evidence to reject the null hypothesis and conclude that the HDI of a country is correlated with the amount of energy capacity that a country has.
+
+## Shortcomings of analysis
+
+-   Production vs capacity vs consumption: The analysis relies on capacity as the measure of energy, which is different from both production and consumption. While production or consumption might be a better metric of actual usage of energy, the data for consumption and production is much messier and harder to get, which would have limited our ability to draw conclusions.
+
+-   Impacts of COVID-19: The HDI data is from 2021, which means it could have been impacted by COVID-19. This means that some of the conclusions drawn about HDI might be different from an analysis conducted with data from before the COVID-19 pandemic.
+
+-   Limitations of country-specific data: Data is not available for some countries, limiting our sample size to 161 from a total of around 190 countries.
+
+## Additional Questions and Recommendations for Future Research
+
+-   Point in time Analysis: This model can be adapted to analyze future HDI data compared to future energy capacity, allowing us to look at trends over time.
+
+-   Sub-national Analysis: This model can be adapted to look at similar correlations in sub-national data, for example among US states given adequate data.
+
+-   Expanding the Dataset: Tracking down data for smaller and more isolated nations that are more difficult to gather data from would provide for a more complete picture of the relationship analyzed here.

@@ -1,0 +1,111 @@
+---
+title: "Discussion 11"
+output: html_document
+---
+
+# Present Group Members
+
+Please **write the names of the present group members** here.
+
+> Present Group Members:
+
+> Absent Group Members:
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, 
+                      error = TRUE, 
+                      warning = FALSE, 
+                      message = FALSE)
+library(tidyverse)
+source("../../scripts/ggprob.R")
+
+chimps <- read_csv("../../data/chimpanzee.csv")
+```
+
+# Preliminaries
+
+-   This file should be in `STAT240/discussion/ds11` on your local computer.
+
+-   This assignment should be completed in your **assigned Canvas groups**. Only one person has to submit on behalf of the group. You may submit whatever you have at the end of discussion section for full credit.
+
+-   This assignment is to be completed in the first 10-20 mins of the discussion session. The rest of the discussion time the students are to work on the group projects with their discussion groups.
+
+## Problems
+
+The questions in this discussion assignment use the chimpanzee data set.
+In answering these questions, you may assume the following in models for the data:
+
+1. all trials are independent
+2. trials made with a partner have the same chance of being pro-social, even if the identities of the actors or partners differ.
+
+## Problem 1
+
+**Part(a)** Using the chimpanzee data, combine all of the trials made without a partner.
+
+Count the number of pro-social and selfish choices made.
+
+```{r}
+counts <- chimps %>% 
+  filter(partner == "none") %>% 
+  summarize(prosocial = sum(prosocial), selfish = sum(selfish), 
+  n = prosocial + selfish)
+
+counts
+```
+
+**Part(b)**
+
+Write a model for the number of pro-social choices.
+
+> X ~ Binom(180, 83/180)
+
+
+**Part(c)**
+
+Use the Agresti-Coull method to construct a 95% confidence interval for the probability that a chimpanzee makes the pro-social choice in experimental conditions when there is no partner present.
+
+```{r}
+
+phat <- (83+2)/(180+4)
+
+phat + qnorm(.95 + (1-.95)/2) * sqrt(phat * (1 - phat)/(180 + 4))
+phat - qnorm(.95 + (1-.95)/2) * sqrt(phat * (1 - phat)/(180 + 4))
+```
+
+**Part(d)**
+
+Interpret this confidence interval in the context of the experimental setting.
+
+> we are 95% confident the true proportion of Chimpanzees who make a pro social choice when there is no partner present lies within the interval .3899207 to .5339923
+
+## Problem 2
+
+Using the same data as in the previous problem,
+do the following.
+
+**Part(a)**
+
+State hypotheses for a two-sided hypothesis test that the probability that a chimpanzee makes the pro-social choice over the long run is equal to 0.5.
+
+> H0: p = 0.5
+> Ha: p != 0.5
+
+
+**Part(b)**
+
+Pick a test statistic, state the sampling distribution of this statistic if the null hypothesis is true, and compute a p-value for the test.
+
+> Test statistic: p = 0.5 
+> X ~ Binom(0.5, 180)
+
+```{r}
+1 - pbinom()
+```
+
+**Part(c)**
+
+Interpret these results in the context of the experiment following the examples from lecture notes.
+
+> Write your answer here! 
+
+### Please use rest of your time to work on the project draft in your groups. Come up with an appropriate dataset, a question to ask, and some ideas of how to proceed. 

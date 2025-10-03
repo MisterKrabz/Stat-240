@@ -1,0 +1,32 @@
+---
+title: "Project Proposal"
+output: html_document
+date: "2025-04-02"
+---
+
+> group members: Patrick, Risha, Brian, Pablo 
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+```
+
+```{r}
+powerSource <- read.csv("./data/global_power_plant_database.csv")
+powerSource %>% 
+  filter(primary_fuel != c("Gas", "Oil", "Coal")) %>% 
+  select(country_long, capacity_mw, primary_fuel) %>% 
+  group_by(country_long) %>% 
+  summarise(sum_capacity_renewable = sum(capacity_mw))
+
+HDI <- read.csv("./data/Human Development Index - Full.csv")
+HDI %>% select(Country, HDI.Rank..2021.) 
+```
+
+```{r}
+
+```
+
+
+
+

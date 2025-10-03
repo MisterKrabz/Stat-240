@@ -1,0 +1,51 @@
+---
+title: "Project Draft"
+output: html_document
+date: "2025-04-02"
+---
+
+> group members: Patrick, Risha, Brian, Pablo 
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+```
+
+```{r}
+powerSource <- read.csv("./data/global_power_plant_database.csv")
+powerSource
+powerSourceModified <- powerSource %>% 
+  filter(primary_fuel != c("Gas", "Oil", "Coal")) %>% 
+  select(country_long, capacity_mw, primary_fuel) %>% 
+  group_by(country_long) %>% 
+  summarise(sum_capacity_renewable = sum(capacity_mw))
+
+HumanDevelopmentIndex <- read.csv("./data/Human Development Index - Full.csv")
+HDIModified <- HumanDevelopmentIndex %>% select(Country, HDI.Rank..2021.) 
+HDIModified
+```
+
+```{r}
+ggplot(data = HDIModified, mapping = aes(x = Country, y = HDI.Rank..2021.)) + geom_point()
+```
+
+```{r}
+ggplot(data = powerSourceModified, mapping = aes(x = country_long, y = sum_capacity_renewable)) + geom_point()
+```
+```{r}
+# rename country_long to Country
+powerSourceModified1 <- powerSourceModified %>% 
+  mutate(Country = country_long) %>% 
+  select(c("Country", "sum_capacity_renewable")) 
+
+combined <- inner_join(powerSourceModified1, HDIModified, join_by(Country))
+combined
+```
+
+```{r}
+ggplot(data = combined, mapping = aes(x = HDI.Rank..2021., y = sum_capacity_renewable)) + 
+  geom_point() + 
+  geom_smooth(method = "lm")
+```
+
+

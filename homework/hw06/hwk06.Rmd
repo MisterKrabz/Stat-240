@@ -1,0 +1,201 @@
+---
+title: "Homework 6"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE,
+                      warning = FALSE, error = TRUE,
+                      fig.height = 3)
+library(tidyverse)
+```
+
+# Preliminaries
+
+- This file should be in `STAT240/homework/hw06` on your local computer.
+
+# Problem 1
+
+For each of the following questions, say whether the random variable is reasonably approximated by a binomial random variable or not, and explain your answer. If the variable is binomial, identify $n$ the number of trials and $p$ the probability of success.  If it is not binomial, identify which of the "BINS" assumptions is violated.
+
+(a) A fair die is rolled until a 1 appears, and $X$ denotes the number of rolls.
+
+> not binomial. N violated: the number of trials is not fixed since we are rolling until we get a 1, which means we might roll just once, or we might roll 20 times before we get a 1. 
+
+(b) Twenty of the different Badger basketball players each attempt 1 free throw and $X$ is the total number of successful attempts.
+
+> not binomial. P violated: the probability of sucess is not the same because every different badger basketball player has a different shooting accuracy rate 
+
+(c) A die is rolled 50 times. Let $X$ be the face that lands up most often.
+
+> not binomial: B violated: there are more than 2 possible outcomes on a 6 sided dice, therefore, the face that lands up most often could either be a 1, 2, 3, 4, 5, or 6. 
+
+(d) In a bag of 10 batteries, I know 2 are old. Let $X$ be the number of old batteries I choose when taking a sample of 4 to put into my calculator.
+
+> not binomial. I violated: because the trials are not independent. Before you pull out a battery, the probability of getting an old one is 2/10 while the probability of getting a new one is 8/10. After you pull out one battery, if the battery is old, then the probbaility of getting an old one now is 1/9 and then probability of getting a new one is 8/9 and if the battery is new, then the probability of getting an old one is now 2/9 and the probability of getting a new one is 7/9 so this means that each new trial depends on the previous trial. 
+
+(e) It is reported that 20% of Madison homeowners have installed a home security system. Let $X$ be the number of homes without home security systems installed in a random sample of 100 houses in the Madison city limits.
+
+> binomial. 
+
+$n$ = 100
+$p$ = .8
+
+# Problem 2
+
+Create a data frame with the following columns.
+Each row corresponds to a single $\text{Binom}(n, p)$ distribution. The first two columns are the parameters of the distribution.
+
+- `n`, which is always equal to 100
+- `p`, which ranges from 0 to 1 by 0.01 $(0, 0.01, 0.02, \ldots , 0.99, 1)$
+- `mu`, the mean
+- `sigma`, the standard deviation
+- `q90`, the 0.9 quantile (or 90th percentile)
+
+```{r}
+dataFrame <- tibble(
+  n = 100,
+  p = seq(from = 0, to = 1, by = 0.01),
+  mu = n*p,
+  sigma = sqrt(n * p * (1 - p)),
+  q90 = qbinom(0.90, size = n, prob = p))
+
+dataFrame
+```
+
+
+Create line plots of the following:
+- $\sigma$ versus $p$
+- 90th percentile versus $p$
+
+```{r}
+ggplot(dataFrame, aes(x = p, y = sigma)) + 
+  geom_line()
+
+ggplot(dataFrame, aes(x = p, y = q90)) + 
+  geom_line()
+```
+
+How does the standard deviation change with $p$?
+> As p increases, sigma increases up until p = .5. after which, sigma decreases as p increases to 1.0. 
+
+Comment on the relationship between the 90th percentile and $p$.
+
+> as p increased, 90th percentile also increases. The graph is not perfectly linear. 
+
+# Problem 3
+The random variable $X$ has the $\text{Binom}(100, 0.2)$ distribution.
+  
+- Find an integer $a$ so that $P(X \le a) \ge 0.5$ and $P(X \ge a) \ge 0.5$.
+- Show the values of $a$, $P(X \le a)$, and $P(X \ge a)$.
+
+```{r}
+# Find the integer a such that P(X <= a) >= 0.5
+a <- qbinom(0.5, 100, .2)
+a
+
+# find the value of $P(X \le a)$
+ pbinom(a, 100, .2)
+# find the value of $P(X \ge a)$
+ 1 - pbinom(a - 1, 100, .2)
+```
+
+
+
+# Problem 4
+
+A student decided to guess randomly on their True/False quiz.  The number of questions they answer correctly is $\text{Binom}(10, 0.5)$.  Write code with `dbinom`, `pbinom`, or `qbinom` to calculate that value or probability.
+
+- "I know I must have gotten at least one question right!"
+```{r}
+1 - pbinom(0, 10, .5)
+```
+
+
+- "I probably got 3 - 5 of the questions right."
+```{r}
+pbinom(5, 10, .5) - pbinom(2, 10, .5)
+```
+
+- "I feel lucky.  The answers I picked are better than 90% of my other attempts!"
+
+```{r}
+qbinom(.9, 10, .5)
+```
+
+Explain why the 90th percentile is not 9. 
+
+> binomial distribution is not a flat graph, it is a graph that is centered and has a higher probability at the mean than at the extremeties. Therefore, the 90th percentile is not 9, it is within 2 standard deviations of the mean (68-95-99.7 rule)
+
+# Problem 5
+
+Match the four binomial distributions given below to the appropriate graph in `p5_choices.png`. Briefly justify your choices.
+
+- Binom(12, 0.5)
+> C
+
+- Binom(12, 0.6)
+> B
+
+- Binom(10, 0.1)
+> D
+
+- Binom(10, 0.3)
+> E
+
+
+# Problem 6
+
+Are the following statements true for Binomial distributions, Normal distributions, or both?
+
+- This distribution is always symmetric.
+> True for: normal
+
+- If you know the two parameters of this distribution, you can calculate its mean, any probability, or any quantile.
+> True for: both
+
+- If $\mu$ is the mean of the distribution, then the probability distribution graphically reaches its maximum at $\mu$.
+> True for: both
+
+- If $\mu$ is the mean of the distribution, then it is possible for the probability of getting exactly $\mu$ on a random draw to be 0.
+> True for: normal 
+
+# Problem 7
+
+Use `pnorm` to find the following probabilities on X ~ N(0, 1).
+
+(a) P(X < -1)
+
+```{r}
+pnorm(-1, mean = 0, sd = 1)
+```
+
+(b) P(X > 1)
+```{r}
+1 - pnorm(1, mean = 0, sd = 1)
+```
+
+(c) P(0.5 < X < 2)
+```{r}
+pnorm(2, mean = 0, sd = 1) - pnorm(.5, mean = 0, sd = 1)
+```
+
+(d) P(|X| > 0.75)
+```{r}
+2 * (1 - pnorm(.75, mean = 0, sd = 1))
+```
+
+
+
+# Problem 8
+
+Let $X_1$ and $X_2$ be two draws from $X ~ N(10, 4)$. Order the five events below based on which events are least to most likely to occur.
+
+- Event A: $X_1$ > 15
+- Event B: $X_1$ = 15
+- Event C: $X_1$ < 15
+- Event D: $X_1$ > 15 AND $X_2$ > 15
+- Event E: $X_1$ > $X_2$
+
+> B, D, A, E, C
+

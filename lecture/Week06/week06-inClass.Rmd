@@ -1,0 +1,35 @@
+---
+title: "Week06InClass"
+output: html_document
+date: "2025-02-26"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+```
+
+```{r}
+prob1 = tibble(x = c(0, 1, 2, 3, 4), p = c(.15, .25, .05, .35, NA))
+prob1
+```
+
+```{r}
+prob1[5, 2] <- 0.2
+prob1
+```
+
+- what is the mean of the random variable with the previous distribution? 
+What are the variance and standard deviation of the random variable 
+from problem 1? 
+```{r}
+prob1 %>% mutate(xp = x*p, "(x-mu)2p" = (x-sum(xp))^2*p) %>% summarize(mu = sum(xp), sigma2 = sum("(x-mu)2p"), sigma = sqrt(sigma2)
+```
+
+- Draw a graph of the discrete distribution 
+
+```{r}
+ggplot(prob1, aes(x = x, y = p)) + 
+  geom_segment(aes(xend = x, yend = 0), color = "blue", size = 3) + 
+  geom_hline(yintercept = 0)
+```

@@ -1,0 +1,227 @@
+---
+title: "Homework 9"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE,
+                      warning = FALSE, error = TRUE,
+                      fig.height = 3)
+library(tidyverse)
+```
+
+# Preliminaries
+
+- This file should be in `STAT240/homework/hw08` on your local computer.
+- Download `happiness_2019.csv` and `dc_weather.csv` to `STAT240/data`.
+
+
+# Problem 1
+
+A one-sided hypothesis test of 
+
+$$H_A: \beta_1 > 0$$
+
+is performed on a linear model.  The p-value of this test is 0.035.  What would be the p-value if the same data was used to test the following alternatives?
+
+**(a)** $$H_A: \beta_1 < 0$$
+ 
+```{r}
+1-0.035
+```
+
+
+**(b)** $$H_A: \beta_1 \neq 0$$
+```{r}
+2*0.035
+```
+
+
+
+# Problem 2
+
+Continue working with the happiness index vs GDP of countries model from Homework 8.
+
+```{r}
+happiness <- read_csv("../../data/happiness_2019.csv")
+happiness
+
+# Remove spaces from column names
+names(happiness) <- make.names(names(happiness))
+
+happiness_mod <- lm(Score ~ GDP.per.capita, data = happiness)
+```
+
+Build and interpret a 98% CI for the true slope of the linear relationship between happiness index and GDP.  Does the interval cover 0?
+
+```{r}
+summary(happiness_mod)
+
+# from summary() output
+se <- 0.1369
+betaHat1 <- 2.2181
+
+t_critical <- qt(0.99, df = 156-2)
+margin_error <- t_critical * se
+
+ci_lower <- betaHat1 - margin_error
+ci_upper <- betaHat1 + margin_error
+ci_lower
+ci_upper
+```
+> no the interval does not cover 0
+
+
+# Problem 3
+
+Perform a hypothesis test of hypotheses
+
+$$H_0: \beta_1 = 0 \quad \text{versus}\quad H_A: \beta_1 \neq 0$$
+for the slope of the happiness model.  What is the test statistic, p-value, and conclusion at the 2% level?
+
+> Step 1: model statement 
+1. linearity is satisfied, no obvious non-linear pattern 
+2. normal errors around 0 satisfied, the residuals tend toward the central line with large outliers uncommon, and they are symmetric 
+3. constant variance satisfied, the residuals do not fan out or funnel in as X increases 
+linear regression assumptions meet, proceed with test 
+
+```{r}
+ggplot(happiness, aes(x = happiness$GDP.per.capita, y = resid(happiness_mod))) +
+  geom_point() +
+  geom_hline(yintercept = 0)
+```
+
+> Step 2: state hypothesis 
+> H0: beta1 = 0
+> HA: beta1 != 0
+
+> step 3: identify test statistic and null sampling distribution 
+
+```{r}
+se <- 0.1369
+betaHat1 <- 2.2181
+
+test_stat <- (betaHat1 - 0)/se
+test_stat
+```
+
+> step 4: Identify outcomes from data and calculate p value 
+
+```{r}
+p_value <- 2 * pt(test_stat, df = 154, lower.tail = FALSE)
+p_value
+```
+
+> step 5: interpert in context 
+There is strong evidence for a linear relationship between GDP per capita and happiness score (p-value = 4.3619e-35 < 0.02, linear regression)
+
+
+# Problem 4
+
+How do the results of the hypothesis test in problem 3 relate to the results of the confidence interval in problem 2?
+
+> both try to assess whether the slope of beta1 is statistically different from 0, signifying that there is indeed a relationship between GDP per capita and happiness score. In the CI, we found 0 is not in the 98% confidence interval, indicating there is a good probability of there being a relationship between the two variables, while in the hypothesis test the p value < 0.05 which means we reject the null hypothesis, concluding beta1 is statistically different from 0, also indicating there is a good probability of there being a relationship between the 2 variables. 
+
+# Problem 5
+
+Which of the following conditions lead to a smaller prediction error?  Briefly explain your chocies.
+> prediction error: yi - yhati
+
+- A smaller sample size vs a larger sample size
+> larger sample size reduces prediction error since as we increase the sample size, there are more y values close to the line at a given X value that can balance out the outlier points, since the y values are normally distributed around the line. 
+
+- A smaller value of $\sigma$ vs a larger value of $\sigma$
+> smaller value of sigma since a smaller population standard deviation would mean that our sample has a higher chance of being closer to the actual regression line compared to a sample from a population with a large standard deviation 
+
+- Predicting closer to $\bar{x}$ vs predicting further from $\bar{x}$
+> closer to xbar because as you move further from xbar, especially when you start to extrapolate, the least squares regression line becomes less accurate at predicting the actual values due to limited data in these ranges, therefore, increasing the prediction error 
+
+- A smaller variance vs a larger variance in the original $X$ data
+> larger X variance since this means that the X data is more spread out as compared to conceptrated close to the mean of X, which means that there are more variation in how X helps us predict Y values, and therefore, gives us a greater variety of data on how X affects Y thus reducing the prediction error. 
+
+# Problem 6
+
+Consider predicting the happiness index of a country with 1 GDP per capita.
+
+**(a)** Build a *prediction interval* for the happiness index of a new country with $x^* = 1$ GDP per capita.
+```{r}
+estimates <- coef(happiness_mod)
+
+betaHat0 <- estimates[1]
+betaHat1 <- estimates[2]
+
+prediction = betaHat0 + betaHat1 * 1
+prediction
+
+predict(happiness_mod, newdata = tibble(GDP.per.capita = 1), interval = "prediction")
+
+```
+
+
+**(b)** Build a *confidence interval* for the height of the regression line at $x^* = 1$.
+
+```{r}
+predict(happiness_mod, newdata = tibble(GDP.per.capita = 1), interval = "confidence")
+```
+
+
+**(c)** Explain the difference in how the prediction and confidence intervals are calculated.
+> for a confidence interval, the average happiness score for all countries with GDP = 1 is used, however, for a prediction interval, we are trying to predict the happiness level of one specific instance of a new country with GPD = 1. therefore, a prediction interval is wider since it uses both estimation error and residual variance whereas a confidence interval only includes error in regression line 
+
+# Problem 7
+
+The file `dc_weather.csv` contains weather data for Washington, DC from August 2018 to August 2024. 
+
+```{r}
+weather <- read_csv("../../data/dc_weather.csv")
+
+weather_mod <- lm(dew ~ tempmin, data = weather)
+```
+
+**(a)** Make a plot of minimum temperature (in C) on the x axis versus dew point on the y axis.  Comment on the shape of the data.
+```{r}
+ggplot(weather, aes(x = tempmin, y = dew)) +
+  geom_point(size = 0.001) 
+```
+> the plot looks like it displays a strong positive linear trend as dew increases when tempmin increases 
+
+**(b)** Use R's `lm` to fit a linear model for dew point in terms of minimum temperature.  Perform a residual analysis to assess the validity of this model.
+
+```{r}
+weather_mod <- lm(dew ~ tempmin, data = weather)
+summary(weather_mod)
+
+ggplot(data = weather, aes(x = tempmin, y = resid(weather_mod))) + 
+  geom_point(size = .01) + 
+  geom_hline(yintercept = 0, color = "green")
+
+```
+
+>1. linearity is satisfied, no obvious non-linear pattern 
+2. normal errors around 0 satisfied, the residuals tend toward the central line with large outliers uncommon, and they are symmetric 
+3. constant variance satisfied, the residuals do not fan out or funnel in as X increases 
+linear regression seems like a valid model for this situation since the conditions are meet 
+
+
+# Problem 8
+
+We want to test whether the slope of the linear relationship between minimum temperature and dew point is greater than 1.  Write hypotheses corresponding to the question of interest and carry out the test on the weather data.  Make a conclusion with $\alpha = 0.05$.
+
+> H0: beta1 = 1 Ha: beta1 > 1
+
+```{r}
+summary(weather_mod)
+
+point_estimate = 1.062498
+se = 0.005787
+
+test_stat = (point_estimate - 1)/se
+test_stat
+
+p_val <- pt(test_stat, df = 3319-2, lower.tail = FALSE)
+p_val
+```
+
+> p value = 4.782e-27 < alpha = 0.05, reject H0. We have statistically significant evidence that the slope of the relationship between tempmin and dew is greater than 1. 
+
+

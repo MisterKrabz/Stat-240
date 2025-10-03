@@ -1,0 +1,189 @@
+---
+title: "Week03_in_class_notes"
+output: html_document
+date: "2025-02-03"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+```
+
+```{r}
+mendota <- read_csv("../../data/lake-mendota-winters-2024.csv")
+monona <- read_csv("../../data/lake-monona-winters-2024.csv")
+```
+```{r}
+ggplot(mendota, mapping = aes(x = year1, y = duration)) + geom_point(color = "red")
+ggplot(monona, mapping = aes(x = year1, y = duration)) + geom_point(color = "blue")
+
+```
+
+- First Layer: 
+
+```{r}
+# this is the base layer, this gives a blank grey canvas with nothing on it
+ggplot()
+
+# this describes which dataset to plot, aes shows the axes labels and units of the plot
+ggplot(mendota, mapping = aes(x = year1, y = duration))
+
+```
+
+- Second Layer: 
+```{r}
+# use + to add layers
+# geom_plotType is used to plot things. 
+ggplot(mendota, mapping = aes(x = year1, y = duration)) + geom_point()
+# plotType is the type of thing that is being plotted. This is a line graph instead of a dot plot. 
+ggplot(mendota, mapping = aes(x = year1, y = duration)) + geom_line() 
+# you can also combine multiple geom types into one plot
+ggplot(mendota, mapping = aes(x = year1, y = duration)) + geom_line() + geom_point()
+```
+
+
+## Aestetics: 
+
+- variable vs constant: deals with the looks of the graph
+
+```{r}
+ggplot(mendota, aes(x = year1, y = duration, color = intervals)) + geom_point() #Variable aes
+
+ggplot(mendota, aes(x = year1, y = duration)) + geom_point(color = "blue") # Constant aes 
+
+
+```
+- global aestetic vs local aesteetic: deals with the layers of the graph 
+
+```{r}
+# global aestetic is put inside ggplot
+# local aestetic is put inside each individual geom function
+
+ggplot(mendota, aes(x = year1, y = duration, color = intervals, size = intervals)) + geom_point() + geom_line()
+
+ggplot(mendota, aes(x = year1, y = duration)) + geom_point(color = "blue") + geom_line(color = "red")
+```
+
+- order of the geom function matters
+```{r}
+# global aestetic is put inside ggplot
+# local aestetic is put inside each individual geom function
+
+ggplot(mendota, aes(x = year1, y = duration, color = intervals, size = intervals)) + geom_point() + geom_line()
+
+#blue points are on top of the red lines
+ggplot(mendota, aes(x = year1, y = duration)) + geom_point(color = "blue") + geom_line(color = "red")
+
+#red lines are on top of the blue points
+ggplot(mendota, aes(x = year1, y = duration)) + geom_line(color = "red") + geom_point(color = "blue") 
+
+
+
+```
+
+
+#geom functions: 
+- geom_smooth(): used to create a trendline
+
+```{r}
+ggplot(mendota, aes(x = year1, y = duration)) + geom_point() + geom_smooth()
+
+#this gives a straight line for linear regression
+ggplot(mendota, aes(x = year1, y = duration)) + geom_point() + geom_smooth(method = "lm")
+
+#this one removes the gray band representing the standard error
+ggplot(mendota, aes(x = year1, y = duration)) + geom_point() + geom_smooth(method = "lm", se = FALSE)
+```
+
+- 'geom_col()'
+
+```{r}
+mendota = mendota %>% 
+  mutate(century = as.character(floor(year1/100)+1),
+         century = case_when(
+           century == "19" ~ "19th",
+           century == "20" ~ "20th",
+           century == "21" ~ "21st"
+         ))
+
+mendota_summarized = mendota %>% 
+  group_by(century) %>% 
+  summarize(numYears = n(), avgDuration = mean(duration))
+
+ggplot(mendota_summarized, aes(century, avgDuration)) + geom_col()
+ggplot(mendota_summarized, aes(century, numYears)) + geom_col(color = "blue", fill = "skyblue")
+```
+
+## One Variable Plots
+- geom_histogram(): continuous
+
+```{r}
+ggplot(mendota, aes(duration)) + geom_histogram(color = "green", fill = "black")
+
+#can also specify bin width
+ggplot(mendota, aes(duration)) + geom_histogram(color = "green", fill = "black", binwidth = 10)
+
+#can also specify center
+ggplot(mendota, aes(duration)) + geom_histogram(color = "green", fill = "black", binwidth = 10, center = 45)
+
+#setting boundary does the same thing as center
+ggplot(mendota, aes(duration)) + geom_histogram(color = "green", fill = "black", binwidth = 10, boundary = 40)
+
+
+```
+
+# histograms work well with numeric variables
+# but what about characters? 
+# histogram doesnt work because we need continuous variables
+
+```{r}
+ggplot(mendota, aes(century)) + geom_line()
+```
+
+geom_density(): continuous variable 
+
+```{r}
+ggplot(mendota, aes(duration)) + geom_density()
+
+# in this situation we cannot see the density line because the scale of the y axis is bigger compared to for the density by itself. 
+ggplot(mendota, aes(duration)) + geom_density() + geom_histogram()
+
+# to fix this issue, adjust the mapping settings. You can also adjust colors and alpha to make the density more visible
+ggplot(mendota, aes(duration)) + geom_density() + geom_histogram(mapping = aes(y = after_stat(density)), color = "green", fill = "white", alpha = .5)
+
+#this needs to be considered especially when plotting two different graphs together 
+
+```
+- geom_boxplot: show ranges, outliers, distribution. Center line is median, two boxes are the IQR
+```{r}
+ggplot(mendota, aes(duration)) + geom_boxplot()
+```
+
+
+```{r}
+ggplot(mendota, aes(x = duration, fill = century)) + geom_density()  + geom_histogram(mapping = aes(y = after_stat(density)), alpha = .5, color = "black")
+
+ggplot(mendota, aes(x = duration, fill = century)) + geom_density()  + geom_histogram(mapping = aes(y = after_stat(density)), alpha = .5, color = "black") + geom_boxplot()
+```
+#faceting
+
+- facet_wrap:
+```{r}
+ggplot(mendota, aes(x = duration, fill = century)) + geom_density(alpha = .5)  + geom_histogram(mapping = aes(y = after_stat(density)), color = "black") + facet_wrap(facets = vars(century))
+```
+- facet_grid: 
+```{r}
+ggplot(mendota, aes(x = duration, fill = century)) + geom_density() + facet_grid(rows = vars(decade), cols = vars(century))
+
+ggplot(mendota, aes(x = duration, fill = century)) + geom_density() + facet_grid(rows = vars(decade))
+```
+```{r}
+ggplot(mendota, aes(duration)) + geom_histogram(color = "black", fill = "white") + scale_x_continuous(breaks = c(30, 60, 90, 120, 150), labels = c("1 month", "2 month", "3 month", "4 month", "5 month")) + 
+  theme_classic()
+
+
+```
+
+
+
+
